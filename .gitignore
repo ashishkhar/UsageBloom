@@ -1,0 +1,31 @@
+# Generated and machine-local files
+.DS_Store
+/build/
+/dist/
+/film/build/
+*.log
+*.swp
+.env
+.env.*
+*.pem
+*.key
+id_ed25519*
+node_modules/
+/usage_bloom_data/
+*.jsonl
+*.csv
+.stats-password
+**/ecosystem.config.*
+.swiftpm/
+.build/
+xcuserdata/
+# Masters are reproducible. Commit the optimized full-length films in site/media.
+/media/*
+!/media/app-icon.png
+!/media/menu-bar.png
+!/media/touch-bar.png
+!/media/panel.png
+!/media/touchbar-real.gif
+!/media/touchbar-real-capture.mp4
+!/media/usage-bloom-showcase-1080p.mp4
+
