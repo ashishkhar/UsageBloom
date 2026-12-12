@@ -1,0 +1,29 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test app and site offline
+        run: ./scripts/test.sh
+      - name: Build universal app
+        run: ./build.sh
+      - name: Verify distribution
+        run: |
+          codesign --verify --strict "build/Usage Bloom.app"
+          lipo "build/Usage Bloom.app/Contents/MacOS/UsageBloom" -verify_arch arm64 x86_64
+          hdiutil verify dist/UsageBloom.dmg
+          cd dist
+          shasum -a 256 -c SHA256SUMS.txt

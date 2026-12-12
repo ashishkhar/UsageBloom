@@ -19,13 +19,17 @@ node_modules/
 .swiftpm/
 .build/
 xcuserdata/
-# Masters are reproducible. Commit the optimized full-length films in site/media.
+# Keep old personal screen captures and temporary photo exports local.
 /media/*
 !/media/app-icon.png
 !/media/menu-bar.png
 !/media/touch-bar.png
 !/media/panel.png
-!/media/touchbar-real.gif
-!/media/touchbar-real-capture.mp4
-!/media/usage-bloom-showcase-1080p.mp4
-
+!/media/usage-bloom-menu-bar.mp4
+!/media/usage-bloom-launch-film.mp4
+!/media/usage-bloom-desktop.jpg
+!/media/usage-bloom-mobile.jpg
+!/media/usage-bloom-menu.png
+!/media/usage-bloom-touch.png
+!/media/usage-bloom-both.png
+!/media/README.md

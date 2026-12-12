@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Usage Bloom — AI limits in your Mac menu bar and Touch Bar</title>
+    <meta
+      name="description"
+      content="See how much Claude, Codex, Cursor and Gemini quota you have left. Try five menu bar styles and a living Touch Bar garden. Free and open source for macOS."
+    />
+    <meta name="theme-color" content="#0a0a0d" />
+    <link rel="canonical" href="https://bloom.vulnsocial.com/" />
+    <meta property="og:title" content="Usage Bloom — Your AI limits, in bloom." />
+    <meta
+      property="og:description"
+      content="Four providers. One menu bar. A little garden for the Touch Bar. Free for Mac."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bloom.vulnsocial.com/" />
+    <meta property="og:image" content="https://bloom.vulnsocial.com/media/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/media/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/media/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/Geist-var.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/InstrumentSerif-Italic.woff2" crossorigin />
+    <link rel="preload" as="image" media="(min-width:681px)" href="/media/meadow.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="/style.css?v=2.0.0" />
+    <script defer src="/app.js?v=2.0.0"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="apple" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M17.1 1.25c.2 1.2-.46 2.64-1.22 3.53-.87 1-2.03 1.6-3.25 1.52-.15-1.3.51-2.58 1.29-3.45.83-.93 2.07-1.54 3.18-1.6ZM20.58 8.7c-3.22 1.92-2.73 6.71.65 8.03-.49 1.68-2.65 6-4.81 6-1.3 0-2-.84-3.83-.84-1.63 0-2.4.85-3.74.85-2.44 0-5.78-5.43-5.78-10.11 0-3.61 2.24-6.04 5.21-6.04 1.49 0 2.76.94 3.68.94.85 0 2.56-1.04 4.32-1.04 1.39 0 3.14.59 4.3 2.21Z"
+        />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+        <path d="M10 7.8v8.4l6.3-4.2z" fill="currentColor" />
+      </symbol>
+      <symbol id="out" viewBox="0 0 20 20">
+        <path d="M4 16 16 4M5 4h11v11" fill="none" stroke="currentColor" stroke-width="1.6" />
+      </symbol>
+      <symbol id="wifi" viewBox="0 0 24 24">
+        <path
+          d="M2 8Q12 0 22 8M5.8 12Q12 7 18.2 12m-8.7 4q2.5-2 5 0"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.7"
+          stroke-linecap="round"
+        />
+        <circle cx="12" cy="19" r="1.2" fill="currentColor" />
+      </symbol>
+    </svg>
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="nav">
+      <a href="/" class="brand"
+        ><img src="/media/apple-touch-icon.png" width="42" height="42" alt="" />Usage Bloom</a
+      >
+      <nav aria-label="Main">
+        <a href="#preview">Menu Bar</a><a href="#touch">Touch Bar</a><a href="#install">Install</a>
+        <a href="https://github.com/ashishkhar/UsageBloom" class="github"
+          >GitHub <svg aria-hidden="true"><use href="#out" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="headline">
+        <div class="art" aria-hidden="true">
+          <div></div>
+          <canvas id="pollen"></canvas>
+        </div>
+        <div class="intro">
+          <h1 id="headline">Your AI limits,<br /><em>in bloom.</em></h1>
+          <p>
+            See what’s left in Claude, Codex, Cursor and Gemini,<br class="wide" />
+            right in your Mac’s menu bar or Touch Bar.
+          </p>
+          <div class="actions">
+            <a class="primary" href="/download/UsageBloom.dmg"
+              ><svg aria-hidden="true"><use href="#apple" /></svg>Download for Mac</a
+            >
+            <a class="play" href="/media/menu-v2.mp4" data-film="menu"
+              ><svg aria-hidden="true"><use href="#play" /></svg>Watch the film</a
+            >
+          </div>
+          <p class="fine">Free &amp; open source <span>·</span> macOS 13 and later</p>
+        </div>
+        <figure id="preview" aria-labelledby="menu-heading">
+          <div class="display">
+            <div class="desktop">
+              <div class="macbar">
+                <div class="finder" aria-hidden="true">
+                  <svg><use href="#apple" /></svg><b>Finder</b><span>File</span><span>Edit</span
+                  ><span>View</span><span>Go</span><span>Window</span>
+                </div>
+                <button
+                  type="button"
+                  id="open-panel"
+                  aria-label="Toggle sample usage panel"
+                  aria-expanded="true"
+                  aria-controls="panel"
+                  title="Open or close Usage Bloom"
+                >
+                  <img
+                    id="meter"
+                    width="230"
+                    height="20"
+                    src="/media/rings.png"
+                    alt="Sample quotas remaining. Claude 78%, Codex 61%, Cursor 42%, Gemini 88%."
+                  />
+                </button>
+                <div class="system" aria-hidden="true">
+                  <i class="battery"></i><svg><use href="#wifi" /></svg><b>9:41 AM</b>
+                </div>
+              </div>
+              <div class="panel" id="panel" aria-label="Interactive menu bar preview">
+                <div class="panel-head">
+                  <svg class="tulip" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M11 12Q4 10 6 1l3 3 3-4 3 4 3-3q2 9-5 11v9q3-8 11-7-2 8-12 9Q3 22 0 14q8-1 11 7Z"
+                    />
+                  </svg>
+                  <b id="panel-title">Usage Bloom</b>
+                  <button
+                    type="button"
+                    id="customize"
+                    aria-label="Customize sample menu"
+                    aria-expanded="false"
+                    aria-controls="options"
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M1 4h10m4 0h4M1 10h4m4 0h10M1 16h10m4 0h4" />
+                      <circle cx="13" cy="4" r="2" />
+                      <circle cx="7" cy="10" r="2" />
+                      <circle cx="13" cy="16" r="2" />
+                    </svg>
+                    <span hidden>Done</span>
+                  </button>
+                </div>
+                <div id="readings"></div>
+                <div id="options" hidden>
+                  <label
+                    >Window<select id="focus">
+                      <option value="0">Primary</option>
+                      <option value="1">Secondary</option>
+                      <option value="2">Lowest left</option>
+                    </select></label
+                  >
+                  <label>Show percentages<input type="checkbox" role="switch" checked id="numbers" /></label>
+                  <label>Monochrome<input type="checkbox" role="switch" id="mono" /></label>
+                  <p>
+                    Window and style change the meters in the menu bar. The panel always shows both readings.
+                  </p>
+                </div>
+                <div id="inline-styles" role="group" aria-label="Preview style"></div>
+                <div class="panel-foot">
+                  <span>Quota remaining</span>
+                  <button type="button" id="options-link">Customize <span aria-hidden="true">›</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <h2 id="menu-heading">One menu bar. <em>Five ways to read it.</em></h2>
+            <p>Try a style, or open Customize to choose providers and quota windows.</p>
+            <div class="styles" role="group" aria-label="Menu bar style">
+              <button type="button" data-style="rings" aria-pressed="true">Rings</button>
+              <button type="button" data-style="garden" aria-pressed="false">Garden</button>
+              <button type="button" data-style="blooms" aria-pressed="false">Blooms</button>
+              <button type="button" data-style="bars" aria-pressed="false">Bars</button>
+              <button type="button" data-style="numbers" aria-pressed="false">Numbers</button>
+            </div>
+            <p id="style-note" aria-live="polite">
+              The arc around each app shows how much quota you have left.
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+      <section id="touch" aria-labelledby="touch-title">
+        <div class="intro-touch">
+          <h2 id="touch-title">A garden <em>above the keys.</em></h2>
+          <p>
+            The vine follows your session. The band behind it tracks your week.<br class="wide" />
+            Below 15%, the flower wilts. When your quota resets, it blooms again.
+          </p>
+        </div>
+        <div class="keyboard">
+          <div class="housing">
+            <video
+              id="strip"
+              src="/media/strip-v2.mp4"
+              poster="/media/strip-v2.png"
+              muted
+              playsinline
+              loop
+              preload="none"
+              aria-label="Four animated Touch Bar meters as Claude's quota runs low and resets"
+            ></video>
+          </div>
+          <div class="keyRow" aria-hidden="true"></div>
+          <div class="keyRow" aria-hidden="true"></div>
+        </div>
+        <div class="touch-actions">
+          <a class="play" href="/media/touch-v2.mp4" data-film="touch"
+            ><svg aria-hidden="true"><use href="#play" /></svg>Watch the Touch Bar film</a
+          >
+          <button class="text-button" type="button" id="motion">Pause animation</button>
+        </div>
+      </section>
+      <section class="information wrap" id="install">
+        <div class="getting">
+          <h2>Get <em>Usage Bloom.</em></h2>
+          <p>One download for Intel and Apple silicon.<br />Works with or without a Touch Bar.</p>
+          <a class="primary" href="/download/UsageBloom.dmg"
+            ><svg aria-hidden="true"><use href="#apple" /></svg>Download for Mac</a
+          >
+          <div class="alternate">
+            <span>v2.0.0</span><a href="/download/UsageBloom.zip">ZIP</a
+            ><a href="/download/SHA256SUMS.txt">SHA-256</a>
+          </div>
+        </div>
+        <div class="answers">
+          <details open>
+            <summary>How do I install it?</summary>
+            <p>
+              Open the DMG, drag Usage Bloom to Applications, then open it. Look for the rings at the top of
+              your screen.
+            </p>
+            <p>
+              This build is ad-hoc signed and isn’t notarized by Apple. If macOS blocks it, review the source
+              and checksum before deciding whether to use <b>Open Anyway</b> in System Settings → Privacy
+              &amp; Security. You can also
+              <a href="https://github.com/ashishkhar/UsageBloom#build">build it yourself</a>.
+            </p>
+          </details>
+          <details>
+            <summary>What do I need to sign in to?</summary>
+            <p>
+              Use the accounts already on your Mac. Bloom reads Claude Code and Codex sign-ins, Cursor’s
+              desktop session and the Gemini quota from the Antigravity CLI. Some plans and sign-in methods
+              don’t provide usage data.
+            </p>
+            <p>
+              macOS may ask for Keychain access for Claude Code or Cursor Safe Storage. You can decline. When
+              available, Claude and Cursor fall back to a local T3 cache. The dropdown shows the source.
+            </p>
+          </details>
+          <details>
+            <summary>Can I use both bars at once?</summary>
+            <p>
+              Yes. Click the meters and choose <b>Both</b> under <b>Show in</b>. On Macs with a Touch Bar, you
+              can also select Touch Bar alone and keep a small flower in the menu bar for settings. Other Macs
+              use the menu bar.
+            </p>
+            <p>
+              The Touch Bar uses private macOS interfaces, which can change with system updates. Its on-screen
+              Esc key needs Accessibility permission. The menu bar works without it.
+            </p>
+          </details>
+          <details>
+            <summary>What do the numbers and marks mean?</summary>
+            <p>
+              Numbers are percentages left. The dropdown shows reset countdowns. The tick on a bar marks even
+              spending over that window. On the Touch Bar, the sun and moon mark that pace for your session
+              and week. Coral means you’re spending faster.
+            </p>
+            <p>
+              H usually means five hours and WK means a week. Cursor’s CUR and OTH show Cursor models and
+              other models for the billing cycle. Codex windows depend on the plan. You can show the lowest
+              remaining percentage instead.
+            </p>
+          </details>
+          <details>
+            <summary>Can I hide a provider?</summary>
+            <p>
+              In <b>Customize</b>, turn off any providers you don’t use. Bloom stops polling those providers.
+              If space is tight, hide percentages or use compact Rings.
+            </p>
+          </details>
+          <details>
+            <summary>Where does my data go?</summary>
+            <p>
+              The app queries your enabled providers using local sessions. It has no Usage Bloom account or
+              analytics backend. A local diagnostic log records sources and errors. This website logs visits
+              and download requests separately, as described below.
+            </p>
+          </details>
+          <details>
+            <summary>Can I add my own feature?</summary>
+            <p>
+              Yes. The app, site and film source are on
+              <a href="https://github.com/ashishkhar/UsageBloom">GitHub</a>. Read the
+              <a href="https://github.com/ashishkhar/UsageBloom/blob/main/CONTRIBUTING.md"
+                >contribution guide</a
+              >, open an issue or send a pull request.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <div class="foot-top">
+        <a href="/" class="brand"
+          ><img src="/media/apple-touch-icon.png" width="42" height="42" alt="" />Usage Bloom</a
+        >
+        <a href="https://github.com/ashishkhar/UsageBloom">GitHub ↗</a
+        ><a href="https://github.com/ashishkhar/UsageBloom/issues">Report an issue ↗</a>
+      </div>
+      <p>Independent software for macOS. Provider names and icons belong to their respective owners.</p>
+      <p>
+        This site logs visits and downloads on its server, including IP address, approximate location,
+        browser, language, referral and time. No tracking cookies.
+      </p>
+    </footer>
+    <dialog id="player" aria-labelledby="film-title">
+      <div class="dialog-nav">
+        <strong id="film-title">Usage Bloom</strong>
+        <button id="other-film" type="button">Switch film</button>
+        <button type="button" id="close" aria-label="Close film">×</button>
+      </div>
+      <video playsinline controls preload="none" id="film"></video>
+    </dialog>
+  </body>
+</html>
