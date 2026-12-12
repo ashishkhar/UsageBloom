@@ -19,6 +19,7 @@ struct Preferences: Equatable {
     var style: MeterStyle = .rings
     var focus: FocusWindow = .primary
     var numbers = true
+    var stacked = true
     var monochrome = false
     var animateGarden = true
     var hideMissing = false
@@ -33,6 +34,7 @@ struct Preferences: Equatable {
         style = MeterStyle(rawValue: d.string(forKey: "meterStyle") ?? "") ?? .rings
         focus = FocusWindow(rawValue: d.string(forKey: "windowFocus") ?? "") ?? .primary
         numbers = !d.bool(forKey: "hideNumbers")
+        stacked = !d.bool(forKey: "singleWindowNumbers")
         animateGarden = !d.bool(forKey: "stillGarden")
         monochrome = d.bool(forKey: "monochrome")
         hideMissing = d.bool(forKey: "hideMissing")
@@ -47,6 +49,7 @@ struct Preferences: Equatable {
         d.set(style.rawValue, forKey: "meterStyle")
         d.set(focus.rawValue, forKey: "windowFocus")
         d.set(!numbers, forKey: "hideNumbers")
+        d.set(!stacked, forKey: "singleWindowNumbers")
         d.set(!animateGarden, forKey: "stillGarden")
         d.set(monochrome, forKey: "monochrome")
         d.set(hideMissing, forKey: "hideMissing")
@@ -83,6 +86,14 @@ extension Meter {
         case .secondary: return wk ?? h
         case .lowest: return [h, wk].compactMap { $0 }.min { $0.current < $1.current }
         }
+    }
+
+    /// Preserve the two physical slots even if one reading is missing.
+    /// Cursor's two limits are model pools, not time windows.
+    func menuRows(for p: Provider) -> [(String, Window?)] {
+        if let mo { return [("MO", mo)] }
+        if p == .cursor { return [("CUR", h), ("OTH", wk)] }
+        return [(tags.0, h), (tags.1, wk)]
     }
 
     func rows(for p: Provider) -> [(String, Window?)] {
@@ -126,11 +137,19 @@ struct MenuMeters {
     var labels: Bool { prefs.numbers || prefs.style == .numbers }
     private var markWidth: CGFloat { prefs.style == .garden ? 60 : (prefs.style == .bars ? 39 : (prefs.style == .numbers ? 15 : 19)) }
     private var gap: CGFloat { 6 }
-    private var unitWidth: CGFloat { markWidth + (labels ? 34 : 0) }
+    var stacked: Bool { labels && prefs.stacked }
+    private var unitWidth: CGFloat { markWidth + (labels ? (stacked ? 46 : 34) : 0) }
     var width: CGFloat { flowerOnly ? 18 : CGFloat(providers.count) * (unitWidth + gap) - gap }
     var legend: String {
         let readings = providers.map { p in
-            p.shortName + " " + (snapshot[p]?.focused(prefs.focus).map { $0.percent + " left" } ?? "unavailable")
+            let meter = snapshot[p] ?? Meter()
+            if stacked {
+                let values = meter.rows(for: p).map { name, value in
+                    name + " " + (value.map { $0.percent + " left" } ?? "unavailable")
+                }
+                return p.shortName + " " + values.joined(separator: ", ")
+            }
+            return p.shortName + " " + (meter.focused(prefs.focus).map { $0.percent + " left" } ?? "unavailable")
         }
         return (["Usage Bloom"] + readings).joined(separator: " · ")
     }
@@ -148,6 +167,8 @@ struct MenuMeters {
             self.draw(in: c)
             return true
         }
+        // The Garden redraws into the same status button without relayout.
+        if prefs.style == .garden && !flowerOnly { image.cacheMode = .never }
         image.isTemplate = monochrome || flowerOnly
         return image
     }
@@ -212,10 +233,39 @@ struct MenuMeters {
                 }
             case .numbers: icon(base + 7.5, 15)
             }
-            if labels {
+            if stacked {
+                let rows = (snapshot[p] ?? Meter()).menuRows(for: p)
+                for (index, row) in rows.enumerated() {
+                    let y: CGFloat = rows.count == 1 ? 10 : (index == 0 ? 15 : 5)
+                    drawRow(row, in: c, x: base + markWidth, y: y, ink: ink, text: text)
+                }
+            } else if labels {
                 string(selected?.percent ?? "—", center: base + markWidth + 17, size: 11.5,
                        color: missing ? text.withAlphaComponent(0.6) : text)
             }
+        }
+    }
+
+    // Use fixed columns and cap-height alignment so a reset from 0 to 100
+    // never shifts a neighbouring provider or changes the panel's anchor.
+    private func drawRow(_ row: (String, Window?), in c: CGContext, x: CGFloat, y: CGFloat,
+                         ink: NSColor, text: NSColor) {
+        func draw(_ value: String, right: CGFloat, size: CGFloat, color: NSColor) {
+            let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: value, attributes: [
+                .font: font, .foregroundColor: color
+            ]))
+            let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+            c.textMatrix = .identity
+            c.textPosition = CGPoint(x: x + right - width, y: y - font.capHeight / 2)
+            CTLineDraw(line, c)
+        }
+        draw(row.0, right: 18, size: 7, color: ink)
+        if let window = row.1 {
+            draw("\(Int(window.current.rounded()))", right: 38.5, size: 9, color: text)
+            draw("%", right: 46, size: 7, color: text.withAlphaComponent(0.88))
+        } else {
+            draw("—", right: 39, size: 9, color: text.withAlphaComponent(0.58))
         }
     }
 
@@ -238,9 +288,9 @@ struct MenuMeters {
     }
 }
 
-/// A half-dozen frames a second is enough for the tiny fronds. Keep the section
-/// renderers alive across frames to reuse their icon, text and background caches.
+/// Reuse the section renderers and their drawing caches between animation frames.
 final class MenuGarden {
+    static let framesPerSecond = 30.0
     private var plants: [Provider: ArtRenderer] = [:]
 
     init(iconDir: URL?) {
@@ -268,8 +318,10 @@ final class MenuGarden {
         }
     }
 
-    func step(_ providers: [Provider]) {
-        for p in providers { plants[p]?.step(1.0 / 6) }
+    func step(_ providers: [Provider], elapsed: TimeInterval) {
+        // Never jump the garden forward by a whole sleep or a delayed event loop.
+        let dt = CGFloat(min(0.1, max(0, elapsed)))
+        for p in providers { plants[p]?.step(dt) }
     }
     func draw(_ p: Provider, in context: CGContext) { plants[p]?.draw(in: context) }
 }

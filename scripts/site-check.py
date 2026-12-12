@@ -35,6 +35,8 @@ def check(page, base, width):
     assert page.evaluate("document.documentElement.scrollWidth") <= width
     page.screenshot(path=BUILD / f"page-{width}.jpg", quality=94)
     assert page.locator(".meter-cell").count() == 4
+    assert "Session 78%, Week 46%" in page.locator("#open-panel").get_attribute("aria-label")
+    assert "rings-stacked.png" in page.locator(".meter-cell").first.get_attribute("style")
     for name in ["rings", "garden", "blooms", "bars", "numbers", "garden"]:
         style = page.locator(f"#inline-styles [data-style={name}]")
         style.click()
@@ -46,7 +48,19 @@ def check(page, base, width):
     else:
         assert page.locator("#open-panel video").evaluate("v => v.paused")
     page.locator("#options-link").click()
+    assert page.locator("#panel").evaluate(
+        """p => {
+          const panel = p.getBoundingClientRect();
+          const desktop = p.closest(".desktop").getBoundingClientRect();
+          return panel.top >= desktop.top && panel.bottom <= desktop.bottom;
+        }"""
+    )
+    page.locator("#stacked").uncheck()
+    assert "garden.png" in page.locator(".meter-cell").first.get_attribute("style")
+    assert not page.locator("#open-panel video").count()
+    page.locator("#stacked").check()
     page.locator("#numbers").uncheck()
+    assert page.locator("#stacked").is_disabled()
     page.select_option("#focus", "1")
     page.locator('[data-provider="3"]').uncheck()
     assert page.locator(".meter-cell").count() == 3

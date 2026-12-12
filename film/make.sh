@@ -30,7 +30,7 @@ art() {
   cwebp -quiet -q 88 -resize 1920 1080 build/textile.png -o ../site/media/waves.webp
   ./build/film --still 5.8 build/share.png
   ff -i build/share.png -vf scale=1200:675,crop=1200:630 -q:v 2 -frames:v 1 ../site/media/share.jpg
-  (cd .. && build/previews --garden-loop) | ff -f rawvideo -pix_fmt rgba -s 1182x60 -r 6 -i - \
+  (cd .. && build/previews --garden-loop) | ff -f rawvideo -pix_fmt rgba -s 1326x60 -r 30 -i - \
     -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart ../site/media/garden-v2.mp4
   ./build/film --barloop | ff -f rawvideo -pix_fmt rgba -s 2008x60 -r 30 -i - \
     -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -movflags +faststart ../site/media/strip-v2.mp4

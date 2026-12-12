@@ -22,6 +22,7 @@ const panel = $("#panel");
 const options = $("#options");
 const focusMenu = $("#focus");
 const numbers = $("#numbers");
+const stacked = $("#stacked");
 const mono = $("#mono");
 const inlineStyles = $("#inline-styles");
 for (const option of document.querySelectorAll(".styles button")) {
@@ -33,7 +34,7 @@ garden.playsInline = true;
 garden.loop = true;
 garden.setAttribute("aria-hidden", "true");
 garden.preload = "none";
-garden.src = "/media/garden-v2.mp4";
+garden.src = "/media/garden-v2.mp4?v=2.0.1";
 let showGarden = false;
 let menuVisible = false;
 let motion = !reduced.matches;
@@ -49,7 +50,8 @@ function element(tag, content = "", name = "") {
 // provider at a time, allowing the lowest-window view to mix the two strips.
 function meters() {
   const labels = numbers.checked || style === "numbers";
-  const width = styles[style][0] + (labels ? 34 : 0);
+  const both = labels && stacked.checked;
+  const width = styles[style][0] + (both ? 46 : labels ? 34 : 0);
   const total = (width + 6) * data.length - 6;
   const legend = [];
   garden.pause();
@@ -57,7 +59,7 @@ function meters() {
   for (const [i, [name, , , , percentages]] of data.entries()) {
     if (!enabled.has(i)) continue;
     const second = focusMenu.value === "2" ? percentages[1] < percentages[0] : focusMenu.value === "1";
-    const suffix = (labels ? "" : "-compact") + (second ? "-secondary" : "");
+    const suffix = (both ? "-stacked" : labels ? "" : "-compact") + (second ? "-secondary" : "");
     const cell = element("span", "", "meter-cell");
     cell.setAttribute("aria-hidden", "true");
     cell.style.backgroundImage = "url(/media/" + style + suffix + ".png)";
@@ -66,14 +68,19 @@ function meters() {
     cell.style.width = width + "px";
     cell.style.aspectRatio = width + "/20";
     row.append(cell);
-    legend.push(name + " " + percentages[Number(second)] + "%");
+    const tags = i === 2 ? ["Cursor", "Other"] : ["Session", "Week"];
+    const reading = both
+      ? percentages.map((value, j) => tags[j] + " " + value + "%").join(", ")
+      : percentages[Number(second)] + "%";
+    legend.push(name + " " + reading);
   }
-  showGarden = style === "garden" && enabled.size === data.length && labels && focusMenu.value === "0";
+  showGarden = style === "garden" && enabled.size === data.length && both && focusMenu.value === "0";
   if (showGarden) row.append(garden);
   syncGarden();
   row.setAttribute("aria-label", "Toggle preview. Remaining quota, " + legend.join(", "));
   row.style.filter = mono.checked && style !== "garden" ? "grayscale(1)" : "";
   numbers.disabled = style === "numbers";
+  stacked.disabled = !labels;
   mono.disabled = style === "garden";
   for (const input of options.querySelectorAll("[data-provider]")) {
     input.disabled = input.checked && enabled.size === 1;
@@ -200,8 +207,8 @@ function playFilm(which) {
   if (!player.open) player.showModal();
   $("#film-title").textContent = which === "menu" ? "Menu Bar" : "Touch Bar";
   $("#other-film").textContent = which === "menu" ? "Watch Touch Bar" : "Watch Menu Bar";
-  film.poster = "/media/" + which + "-poster.jpg";
-  film.src = "/media/" + which + "-v2.mp4";
+  film.poster = "/media/" + which + "-poster.jpg?v=2.0.1";
+  film.src = "/media/" + which + "-v2.mp4?v=2.0.1";
   film.play().catch(() => {
     /* Keep native controls available when autoplay is restricted. */
   });

@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     private var bar: NSTouchBar?
     private var tray: NSCustomTouchBarItem?
     private var status: NSStatusItem!
-    private let popover = NSPopover()
+    private lazy var panel = UsagePanel(model: model)
     private var appearance: NSKeyValueObservation?
     private lazy var model: PanelModel = {
         let supported = hasTouchBar()
@@ -195,6 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         let nc = NSWorkspace.shared.notificationCenter
         nc.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.screensDidSleepNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(restartAnimation), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        nc.addObserver(self, selector: #selector(updateReadings), name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         nc.addObserver(self, selector: #selector(sleeping), name: NSWorkspace.willSleepNotification, object: nil)
         nc.addObserver(self, selector: #selector(waking), name: NSWorkspace.screensDidWakeNotification, object: nil)
         nc.addObserver(self, selector: #selector(waking), name: NSWorkspace.didWakeNotification, object: nil)
@@ -208,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             model.message = "\(p.appName) could not be found in Applications."
             return
         }
-        popover.performClose(nil)
+        panel.dismiss()
         workspace.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 
@@ -281,11 +282,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     @objc func sleeping() {
         asleep = true
+        if panel.isVisible { panel.dismiss() }
         stopAnimating()
         gardenTimer?.invalidate()
         gardenTimer = nil
     }
-    @objc func restartAnimation() { stopAnimating(); startAnimating() }
+    @objc func restartAnimation() { stopAnimating(); startAnimating(); updateReadings() }
 
     @objc func waking() {
         asleep = false
@@ -337,30 +339,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         }
     }
 
-    private func updateReadings() {
+    @objc private func updateReadings() {
         model.snapshot = store.snapshot.filter { model.prefs.enabled.contains($0.key) }
         let prefs = model.prefs
         let usesGarden = prefs.style == .garden && prefs.surface != .touch
         if usesGarden { garden.apply(model.snapshot, prefs: prefs) }
         let animate = usesGarden && prefs.animateGarden && !asleep &&
             !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled
-        if !animate {
-            gardenTimer?.invalidate()
-            gardenTimer = nil
-        } else if gardenTimer == nil {
-            let timer = Timer(timeInterval: 1.0 / 6, repeats: true) { [weak self] _ in
-                guard let self, self.userIdleSeconds < Self.idleCutoff else { return }
-                self.garden.step(self.model.prefs.visible(in: self.model.snapshot))
-                self.updateStatus()
-            }
-            timer.tolerance = 0.03
-            RunLoop.main.add(timer, forMode: .common)
-            gardenTimer = timer
-        }
+        updateGardenAnimation(animate ? prefs.visible(in: model.snapshot) : [])
         updateStatus()
         if bar != nil {
             renderer.apply(model.snapshot, providers: model.prefs.visible(in: model.snapshot))
         }
+    }
+
+    private var movingPlants: [Provider] = []
+
+    private func updateGardenAnimation(_ providers: [Provider]) {
+        movingPlants = providers
+        guard !providers.isEmpty else {
+            gardenTimer?.invalidate()
+            gardenTimer = nil
+            return
+        }
+        guard gardenTimer == nil else { return }
+        var lastFrame = CACurrentMediaTime()
+        var checkIdleAt = lastFrame
+        var idle = false
+        let interval = 1 / MenuGarden.framesPerSecond
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] timer in
+            guard let self, let button = self.status.button else { return }
+            let now = CACurrentMediaTime()
+            let elapsed = now - lastFrame
+            lastFrame = now
+            if now >= checkIdleAt {
+                checkIdleAt = now + 1
+                idle = self.userIdleSeconds >= Self.idleCutoff
+                if idle { timer.fireDate = Date(timeIntervalSinceNow: 1) }
+            }
+            guard !idle else { return }
+            self.garden.step(self.movingPlants, elapsed: elapsed)
+            // Keep the same NSImage, button geometry, tooltip and accessibility label.
+            button.needsDisplay = true
+        }
+        timer.tolerance = 0.001
+        RunLoop.main.add(timer, forMode: .common)
+        gardenTimer = timer
     }
 
     private func refreshAll(retryKeychain: Bool = false) {
@@ -412,12 +436,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = status.button else { return }
         button.target = self
-        button.action = #selector(togglePopover)
+        button.action = #selector(togglePanel)
         button.imageScaling = .scaleNone
-        popover.behavior = .transient
-        let controller = NSHostingController(rootView: BloomPanel(model: model))
-        controller.sizingOptions = [.preferredContentSize]
-        popover.contentViewController = controller
         appearance = button.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.updateStatus() }
         }
@@ -436,14 +456,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         }
     }
 
-    @objc private func togglePopover() {
-        if popover.isShown { popover.performClose(nil); return }
+    @objc private func togglePanel() {
+        if panel.isVisible { panel.dismiss(); return }
         guard let button = status.button else { return }
         model.settings = false
         model.message = nil
         updateReadings()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        panel.show(below: button)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -452,7 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             model.prefs.style = .rings
             model.prefs.numbers = false
         }
-        if !popover.isShown { DispatchQueue.main.async { self.togglePopover() } }
+        if !panel.isVisible { DispatchQueue.main.async { self.togglePanel() } }
         return true
     }
 

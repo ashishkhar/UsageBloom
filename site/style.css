@@ -558,7 +558,7 @@ figcaption p {
 #options label {
   font-size: 13px;
   justify-content: space-between;
-  padding: 10px 1px;
+  padding: 7px 1px;
   border-top: 1px solid #ffffff20;
   gap: 10px;
 }

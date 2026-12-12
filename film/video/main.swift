@@ -335,7 +335,7 @@ final class Film {
         if state != previous { apply(state) }
         wide.r.step(1 / FPS)
         close.r.step(1 / FPS)
-        if Int((t * FPS).rounded()) % 5 == 0 { garden.step(Provider.allCases) }
+        garden.step(Provider.allCases, elapsed: 1 / FPS)
     }
 
     func frame(_ c: CGContext, _ t: CGFloat, _ index: Int) {
@@ -451,9 +451,9 @@ final class Film {
         let q = eInOut(seg(t, 10.9, 12))
         let y = 502 - (1 - p) * 117 + q * 475
         line(c, "Four quotas. ", "One glance.", 787, size: 102, p: seg(t, 7.1, 7.9), q: seg(t, 10.62, 11.22))
-        menu(c, style: .rings, x: 960, y: y, scale: 5.55 - q * 2.65, system: true)
+        menu(c, style: .rings, x: 960, y: y, scale: 4.85 - q * 1.95, system: true)
         for (i, provider) in Provider.allCases.enumerated() {
-            let x = 960 + (CGFloat(i) - 1.5) * 59 * 5.55
+            let x = 960 + (CGFloat(i) - 1.5) * 71 * 4.85
             let start = 7.71 + CGFloat(i) * 0.33
             let f = eOut(seg(t, start, start + 0.49)) * (1 - seg(t, 10.6, 11))
             c.setFillColor(cg(colors[i], f))
@@ -502,7 +502,7 @@ final class Film {
         let style = styles[i]
         let subtime = (t - 18) - CGFloat(i) * 1.2
         let z = 0.9 + 0.1 * eBack(seg(subtime, 0, 0.41))
-        let size: CGFloat = style == .garden ? 4 : style == .bars ? 4.8 : 5.65
+        let size: CGFloat = style == .garden ? 3.65 : style == .bars ? 4.45 : 5.5
         line(c, "Make it ", "yours.", 766, size: 108, p: seg(t, 18, 18.53))
         menu(c, style: style, x: 960, y: 500, scale: z * size)
         for (j, mode) in styles.enumerated() {
@@ -612,7 +612,7 @@ final class Film {
         let a = seg(t, 26.47, 27)
         line(c, "Menu Bar ", "or Touch Bar.", 835, size: 100, p: move, q: a)
         line(c, "Or use ", "both.", 835, size: 108, p: seg(t, 27, 27.61))
-        menu(c, style: .garden, x: 960 - 1900 * (1 - move), y: 624, scale: 3.86)
+        menu(c, style: .garden, x: 960 - 1900 * (1 - move), y: 624, scale: 3.55)
         let bar = wide.image()
         let rect = CGRect(x: 190 + (1 - lower) * 1970, y: 314, width: 1540, height: 84)
         box(c, rect.insetBy(dx: -16, dy: -15), 30, cg(0x565658), shadow: true)

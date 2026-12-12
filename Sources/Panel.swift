@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// UI state is owned by the main run loop. Previews and film exports use the same view with sample data.
@@ -51,7 +52,10 @@ struct BloomPanel: View {
             }
             .buttonStyle(.plain).font(.system(size: 15)).padding(.bottom, 13)
             Divider()
-            if model.settings { options } else { overview }
+            ViewThatFits(in: .vertical) {
+                content.fixedSize(horizontal: false, vertical: true)
+                ScrollView(.vertical) { content.padding(.trailing, 8) }
+            }
             if let message = model.message {
                 Text(message).foregroundStyle(.secondary).font(.caption).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 9)
@@ -79,6 +83,10 @@ struct BloomPanel: View {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    @ViewBuilder private var content: some View {
+        if model.settings { options } else { overview }
+    }
+
     private var overview: some View {
         VStack(spacing: 0) {
             ForEach(Provider.allCases.filter(model.prefs.enabled.contains), id: \.self) { p in
@@ -103,7 +111,8 @@ struct BloomPanel: View {
                 HStack {
                     Text("Customize").fontWeight(.medium)
                     Spacer()
-                    Text(model.prefs.surface == .touch ? "Providers & animation" : model.prefs.focus.rawValue)
+                    Text(model.prefs.surface == .touch ? "Providers & animation" :
+                         (model.prefs.stacked && (model.prefs.numbers || model.prefs.style == .numbers) ? "Both windows" : model.prefs.focus.rawValue))
                         .foregroundStyle(muted)
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(muted)
                 }.contentShape(Rectangle())
@@ -205,11 +214,13 @@ struct BloomPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
             Divider()
             Text("Menu bar").font(.headline)
-            Picker("Window", selection: $model.prefs.focus) {
+            Picker("Meter window", selection: $model.prefs.focus) {
                 ForEach(FocusWindow.allCases, id: \.self) { f in Text(f.rawValue).tag(f) }
             }
-            Text("Primary usually means 5 hours, secondary usually means weekly. Cursor uses its own and other models.").font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
+            Text("H is your session and WK is your week. Cursor shows its own models above other models.").font(.caption).foregroundStyle(muted).fixedSize(horizontal: false, vertical: true)
             option("Show percentages", $model.prefs.numbers).disabled(model.prefs.style == .numbers)
+            option("Stack both windows", $model.prefs.stacked)
+                .disabled(!model.prefs.numbers && model.prefs.style != .numbers)
             if model.prefs.style == .garden {
                 option("Animate garden", $model.prefs.animateGarden)
             } else { option("Monochrome", $model.prefs.monochrome) }
@@ -221,5 +232,128 @@ struct BloomPanel: View {
                 }
             }
         }.toggleStyle(.switch).controlSize(.small).padding(.vertical, 14)
+    }
+}
+
+/// Keep the upper edge fixed while changing panes, providers or meter width.
+/// Coordinates are in screen space, including displays left of the main one.
+struct PanelPlacement {
+    static let width: CGFloat = 344
+    let bounds: CGRect
+    let centerX: CGFloat
+
+    init(screen: CGRect, visible: CGRect, menuHeight: CGFloat, anchor: CGRect) {
+        var area = visible.insetBy(dx: 6, dy: 6)
+        let top = min(screen.maxY - menuHeight, anchor.minY)
+        area.size.height = max(1, min(area.maxY, top - 6) - area.minY)
+        bounds = area
+        centerX = anchor.midX
+    }
+
+    func frame(height: CGFloat) -> CGRect {
+        let w = min(Self.width, bounds.width)
+        let h = min(ceil(height), bounds.height)
+        let x = min(max((centerX - w / 2).rounded(), bounds.minX), bounds.maxX - w)
+        return CGRect(x: x, y: bounds.maxY - h, width: w, height: h)
+    }
+}
+
+/// Independent of the variable-length status item. A resizing NSPopover can
+/// shift up into the menu bar when the hosting view changes its ideal height.
+final class UsagePanel: NSPanel {
+    private let host: NSHostingController<BloomPanel>
+    private var placement: PanelPlacement?
+    private var observation: AnyCancellable?
+    private var outsideClick: Any?
+    private var needsFit = false
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    init(model: PanelModel) {
+        host = NSHostingController(rootView: BloomPanel(model: model))
+        super.init(contentRect: NSRect(x: 0, y: 0, width: PanelPlacement.width, height: 1),
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        isMovable = false
+        hidesOnDeactivate = false
+        level = .popUpMenu
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        animationBehavior = .none
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = true
+        title = "Usage Bloom"
+        host.sizingOptions = []
+        contentViewController = host
+        host.view.wantsLayer = true
+        if let layer = host.view.layer {
+            layer.cornerRadius = 14
+            layer.cornerCurve = .continuous
+            layer.masksToBounds = true
+            layer.borderColor = NSColor.gray.withAlphaComponent(0.35).cgColor
+            layer.borderWidth = 0.75
+        }
+        observation = model.objectWillChange.sink { [weak self] _ in
+            // Coalesce changes and measure after SwiftUI receives the new state.
+            guard let self, self.isVisible, !self.needsFit else { return }
+            self.needsFit = true
+            DispatchQueue.main.async {
+                self.needsFit = false
+                self.fitContent()
+            }
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(dismiss),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(dismiss),
+            name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+    }
+
+    func show(below button: NSStatusBarButton) {
+        let item = button.window?.convertToScreen(button.convert(button.bounds, to: nil)) ?? .zero
+        let mouse = NSEvent.mouseLocation
+        // With separate Spaces the status item may have a proxy on another screen.
+        let clicked = NSScreen.screens.first { $0.frame.contains(mouse) && mouse.y >= $0.frame.maxY - max(40, $0.safeAreaInsets.top) }
+        guard let screen = clicked ?? button.window?.screen ?? NSScreen.main else { return }
+        let menu = max(NSStatusBar.system.thickness, screen.safeAreaInsets.top)
+        let anchor: CGRect
+        if screen.frame.intersects(item) && item.minY >= screen.frame.maxY - menu - 8 {
+            anchor = item
+        } else {
+            anchor = CGRect(x: clicked == nil ? screen.visibleFrame.midX : mouse.x,
+                            y: screen.frame.maxY - menu, width: 0, height: menu)
+        }
+        placement = PanelPlacement(screen: screen.frame, visible: screen.visibleFrame, menuHeight: menu, anchor: anchor)
+        fitContent()
+        makeKeyAndOrderFront(nil)
+        if outsideClick == nil {
+            outsideClick = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+                self?.dismiss()
+            }
+        }
+    }
+
+    private func fitContent() {
+        guard let placement else { return }
+        host.view.layoutSubtreeIfNeeded()
+        let proposal = CGSize(width: PanelPlacement.width, height: placement.bounds.height)
+        let size = host.sizeThatFits(in: proposal)
+        let next = placement.frame(height: size.height)
+        guard frame != next else { return }
+        setFrame(next, display: true, animate: false)
+        host.view.layoutSubtreeIfNeeded()
+        // AppKit-backed toggles and pickers can acquire their final intrinsic
+        // sizes only once the new pane is attached at the target width.
+        let settled = placement.frame(height: host.sizeThatFits(in: proposal).height)
+        if frame != settled { setFrame(settled, display: true, animate: false) }
+    }
+
+    override func cancelOperation(_ sender: Any?) { dismiss() }
+
+    @objc func dismiss() {
+        if let outsideClick { NSEvent.removeMonitor(outsideClick) }
+        outsideClick = nil
+        placement = nil
+        orderOut(nil)
     }
 }

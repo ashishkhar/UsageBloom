@@ -2,7 +2,7 @@
 
 See how much Claude, Codex, Cursor and Gemini quota you have left without leaving the app you’re working in. Usage Bloom is a native macOS app for the menu bar, the MacBook Pro Touch Bar, or both.
 
-[Download for Mac](https://bloom.vulnsocial.com/download/UsageBloom.dmg) · [Try the interactive preview](https://bloom.vulnsocial.com) · [Menu bar film](https://bloom.vulnsocial.com/media/menu-v2.mp4) · [Touch Bar film](https://bloom.vulnsocial.com/media/touch-v2.mp4)
+[Download for Mac](https://bloom.vulnsocial.com/download/UsageBloom.dmg) · [Try the interactive preview](https://bloom.vulnsocial.com) · [Menu bar film](https://bloom.vulnsocial.com/media/menu-v2.mp4?v=2.0.1) · [Touch Bar film](https://bloom.vulnsocial.com/media/touch-v2.mp4?v=2.0.1)
 
 ![Usage Bloom showing four sample readings in the menu bar and on the Touch Bar](media/usage-bloom-both.png)
 
@@ -22,12 +22,14 @@ Fresh installations start in Menu Bar mode. Existing Touch Bar users start with 
 <img align="right" width="274" alt="Usage Bloom dropdown with percentages and reset countdowns" src="media/panel.png">
 
 - **Rings** show the available fraction around each provider’s icon.
-- **Garden** brings the Touch Bar vines to the menu bar. Animation can be switched off and pauses for Reduce Motion and Low Power Mode.
+- **Garden** brings the Touch Bar vines to the menu bar. Animation targets 30 fps, can be switched off and pauses for Reduce Motion and Low Power Mode.
 - **Blooms** light up one petal per ten percentage points.
 - **Bars** compare providers with horizontal gauges.
 - **Numbers** show the provider icons and exact rounded percentages.
 
-The menu bar can follow the **Primary** or **Secondary** window or whichever has the **Lowest left**. If only one reading is available, it is used for every choice. Click a provider name to open its app. Hover over a reading for the reset date and even-spending target.
+By default, each icon has two percentages. **H** (session) is above **WK** (week). Cursor uses **CUR** and **OTH** for its two model pools, or one **MO** reading for a monthly limit. A dash means that window is unavailable.
+
+In **Customize**, turn off **Stack both windows** to show one percentage or disable **Show percentages** for compact meters. **Meter window** controls which reading the graphic and single percentage follow. Choose **Primary**, **Secondary** or **Lowest left**. If only one reading is available, the graphic follows it. Click a provider name to open its app. Hover over a reading for the reset date and even-spending target.
 
 On the **Touch Bar**, the vine tracks the session and the translucent band tracks the week. The sun and moon mark an even spending pace. Coral means usage is ahead of that pace. A flower wilts below 15% and blooms again when the quota resets. Tap a section to launch its provider. Apple’s controls stay available.
 

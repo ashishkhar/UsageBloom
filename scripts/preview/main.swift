@@ -66,11 +66,11 @@ if CommandLine.arguments.contains("--garden-loop") {
     let snap = sample()
     garden.apply(snap, prefs: prefs)
     let r = MenuMeters(snapshot: snap, prefs: prefs, icons: icons, dark: true, garden: garden)
-    precondition(r.width == 394, "Update the ffmpeg dimensions in film/make.sh")
+    precondition(r.width == 442, "Update the ffmpeg dimensions in film/make.sh")
     // Use tightly packed rows to accommodate AppKit's bitmap stride on both architectures.
-    for _ in 0..<72 {
+    for _ in 0..<Int(12 * MenuGarden.framesPerSecond) {
         autoreleasepool {
-            garden.step(Provider.allCases)
+            garden.step(Provider.allCases, elapsed: 1 / MenuGarden.framesPerSecond)
             let rep = render(size: NSSize(width: r.width, height: 20), scale: 3) { r.draw(in: $0) }
             var frame = Data()
             for y in 0..<rep.pixelsHigh { frame.append(rep.bitmapData! + y * rep.bytesPerRow, count: rep.pixelsWide * 4) }
@@ -89,14 +89,15 @@ for style in MeterStyle.allCases {
     prefs.style = style
     for focus in [FocusWindow.primary, .secondary] {
         prefs.focus = focus
-        for numbers in [true,false] where numbers || style != .numbers {
+        for (numbers, stacked) in [(true, true), (true, false), (false, false)] where numbers || style != .numbers {
             prefs.numbers = numbers
+            prefs.stacked = stacked
             garden.apply(sample(), prefs: prefs)
             let r = MenuMeters(snapshot: sample(), prefs: prefs, icons: icons, dark: true, garden: garden)
             let preview = render(size: NSSize(width: r.width, height: 20), scale: 6) { r.draw(in: $0) }
-            let suffix = (numbers ? "" : "-compact") + (focus == .primary ? "" : "-secondary")
+            let suffix = (stacked ? "-stacked" : (numbers ? "" : "-compact")) + (focus == .primary ? "" : "-secondary")
             write(preview, "site/media/\(style.rawValue.lowercased())\(suffix).png")
-            if style == .rings && numbers && focus == .primary {
+            if style == .rings && stacked && focus == .primary {
                 write(render(size: NSSize(width: r.width + 30, height: 32), scale: 4) { c in
                     c.setFillColor(hex(0x181819).cgColor)
                     c.fill(CGRect(x: 0, y: 0, width: r.width + 30, height: 32))

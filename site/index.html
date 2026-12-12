@@ -17,7 +17,7 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bloom.vulnsocial.com/" />
-    <meta property="og:image" content="https://bloom.vulnsocial.com/media/share.jpg" />
+    <meta property="og:image" content="https://bloom.vulnsocial.com/media/share.jpg?v=2.0.1" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -26,8 +26,8 @@
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Geist-var.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/InstrumentSerif-Italic.woff2" crossorigin />
     <link rel="preload" as="image" media="(min-width:681px)" href="/media/meadow.webp" fetchpriority="high" />
-    <link rel="stylesheet" href="/style.css?v=2.0.0" />
-    <script defer src="/app.js?v=2.0.0"></script>
+    <link rel="stylesheet" href="/style.css?v=2.0.1" />
+    <script defer src="/app.js?v=2.0.1"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -83,7 +83,7 @@
             <a class="primary" href="/download/UsageBloom.dmg"
               ><svg aria-hidden="true"><use href="#apple" /></svg>Download for Mac</a
             >
-            <a class="play" href="/media/menu-v2.mp4" data-film="menu"
+            <a class="play" href="/media/menu-v2.mp4?v=2.0.1" data-film="menu"
               ><svg aria-hidden="true"><use href="#play" /></svg>Watch the film</a
             >
           </div>
@@ -107,10 +107,10 @@
                 >
                   <img
                     id="meter"
-                    width="230"
+                    width="278"
                     height="20"
-                    src="/media/rings.png"
-                    alt="Sample quotas remaining. Claude 78%, Codex 61%, Cursor 42%, Gemini 88%."
+                    src="/media/rings-stacked.png"
+                    alt="Sample quotas remaining. Claude 78% and 46%, Codex 61% and 82%, Cursor 42% and 67%, Gemini 88% and 73%."
                   />
                 </button>
                 <div class="system" aria-hidden="true">
@@ -150,16 +150,17 @@
                 <div id="readings"></div>
                 <div id="options" hidden>
                   <label
-                    >Window<select id="focus">
+                    >Meter window<select id="focus">
                       <option value="0">Primary</option>
                       <option value="1">Secondary</option>
                       <option value="2">Lowest left</option>
                     </select></label
                   >
                   <label>Show percentages<input type="checkbox" role="switch" checked id="numbers" /></label>
+                  <label>Stack both windows<input type="checkbox" role="switch" checked id="stacked" /></label>
                   <label>Monochrome<input type="checkbox" role="switch" id="mono" /></label>
                   <p>
-                    Window and style change the meters in the menu bar. The panel always shows both readings.
+                    The meter follows your chosen window. Stack both readings to see the session above the week.
                   </p>
                 </div>
                 <div id="inline-styles" role="group" aria-label="Preview style"></div>
@@ -211,7 +212,7 @@
           <div class="keyRow" aria-hidden="true"></div>
         </div>
         <div class="touch-actions">
-          <a class="play" href="/media/touch-v2.mp4" data-film="touch"
+          <a class="play" href="/media/touch-v2.mp4?v=2.0.1" data-film="touch"
             ><svg aria-hidden="true"><use href="#play" /></svg>Watch the Touch Bar film</a
           >
           <button class="text-button" type="button" id="motion">Pause animation</button>
@@ -225,7 +226,7 @@
             ><svg aria-hidden="true"><use href="#apple" /></svg>Download for Mac</a
           >
           <div class="alternate">
-            <span>v2.0.0</span><a href="/download/UsageBloom.zip">ZIP</a
+            <span>v2.0.1</span><a href="/download/UsageBloom.zip">ZIP</a
             ><a href="/download/SHA256SUMS.txt">SHA-256</a>
           </div>
         </div>
@@ -270,8 +271,8 @@
           <details>
             <summary>What do the numbers and marks mean?</summary>
             <p>
-              Numbers are percentages left. The dropdown shows reset countdowns. The tick on a bar marks even
-              spending over that window. On the Touch Bar, the sun and moon mark that pace for your session
+              Read the percentages from top to bottom. The session comes first, then the week. The dropdown
+              shows reset countdowns. The tick on a bar marks even spending over that window. On the Touch Bar, the sun and moon mark that pace for your session
               and week. Coral means you’re spending faster.
             </p>
             <p>
@@ -284,7 +285,7 @@
             <summary>Can I hide a provider?</summary>
             <p>
               In <b>Customize</b>, turn off any providers you don’t use. Bloom stops polling those providers.
-              If space is tight, hide percentages or use compact Rings.
+              For a narrower menu bar, switch off <b>Stack both windows</b> or hide percentages.
             </p>
           </details>
           <details>

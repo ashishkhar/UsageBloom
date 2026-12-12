@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 APP="build/Usage Bloom.app"
-VERSION="2.0.0"
+VERSION="2.0.1"
 rm -rf "$APP" build/icon.iconset
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/icons" build dist
 

@@ -57,7 +57,7 @@ test("site serves both films, all styles and the two installers without logging 
     assert.equal((await get(path, { headers: { Range: "bytes=500000000-" } })).status, 416);
   }
   for (const name of ["rings", "garden", "blooms", "bars", "numbers"]) {
-    for (const variant of name === "numbers" ? [""] : ["", "-compact"]) {
+    for (const variant of name === "numbers" ? ["", "-stacked"] : ["", "-stacked", "-compact"]) {
       for (const focus of ["", "-secondary"]) {
         const response = await get("/media/" + name + variant + focus + ".png", { method: "HEAD" });
         assert.equal(response.status, 200);
